@@ -1,0 +1,965 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>KilómetrosPRO — Gestión Operativa</title>
+
+  <!-- External Resources -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
+    rel="stylesheet">
+
+  <!-- Project Styles -->
+  <link rel="stylesheet" href="css/styles.css">
+
+  <!-- Export Libraries -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.23/jspdf.plugin.autotable.min.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/audit/audit-storage.js"></script>
+  <script src="js/audit/audit-utils.js"></script>
+  <script src="js/audit/audit.js"></script>
+  <script src="js/auth.js"></script>
+</head>
+
+<body>
+
+  <!-- ════════════════════════ SIDEBAR ════════════════════════ -->
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <div class="sb-icon">🚚</div>
+      <div>
+        <div class="sb-title">KilómetrosPRO</div>
+        <span class="sb-sub">Gestión Operativa</span>
+      </div>
+    </div>
+
+    <!-- User Profile Widget -->
+    <div class="sb-profile" id="user-profile">
+      <img src="https://i.pravatar.cc/150?u=admin" alt="Perfil" id="u-photo">
+      <div class="sb-profile-info">
+        <div class="u-name" id="u-name">Administrador</div>
+        <div class="u-job" id="u-job">Gerente de Operaciones</div>
+        <div class="u-role"><span class="badge badge-blue" id="u-role-badge">ADMIN</span></div>
+      </div>
+    </div>
+
+    <nav class="nav-wrap">
+      <div class="nav-lbl">General</div>
+      <div class="nav-item active" onclick="nav('dashboard')"><i class="fas fa-chart-pie"></i><span>Dashboard</span>
+      </div>
+
+      <div class="nav-lbl">Módulo 1 — Flota</div>
+      <div class="nav-item" onclick="nav('conductores')"><i class="fas fa-id-card"></i><span>Conductores</span></div>
+      <div class="nav-item" onclick="nav('vehiculos')"><i class="fas fa-truck"></i><span>Vehículos</span></div>
+      <div class="nav-item" onclick="nav('asignaciones')"><i class="fas fa-route"></i><span>Asignaciones & KM</span>
+      </div>
+
+      <div class="nav-lbl">Módulo 2 — Tareas</div>
+      <div class="nav-item" onclick="nav('tareas')"><i class="fas fa-calendar-check"></i><span>Agendamiento</span></div>
+
+      <div class="nav-lbl">Personal</div>
+      <div class="nav-item" onclick="nav('asistencia')"><i class="fas fa-user-check"></i><span>Control Asistencia</span>
+      </div>
+
+      <div class="nav-lbl">Logística</div>
+      <div class="nav-item" onclick="nav('historial')"><i class="fas fa-clock-rotate-left"></i><span>Historial Operativo</span></div>
+
+      <div class="nav-lbl">Reportes</div>
+      <div class="nav-item" onclick="nav('mensual')"><i class="fas fa-chart-bar"></i><span>Dashboard Mensual</span>
+      </div>
+
+      <div style="margin-top:auto; padding-top:20px; border-top:1px solid rgba(255,255,255,0.05)">
+        <div class="nav-item" onclick="logout()" style="color:var(--danger-light)">
+          <i class="fas fa-sign-out-alt"></i><span>Cerrar Sesión</span>
+        </div>
+      </div>
+    </nav>
+    <div class="sb-footer">v1.1 • KilómetrosPRO</div>
+  </aside>
+
+  <!-- ════════════════════════ MAIN ════════════════════════ -->
+  <main class="main">
+    <div class="topbar">
+      <div class="topbar-left">
+        <div class="topbar-title" id="tb-title">Dashboard General</div>
+        <div class="topbar-date" id="tb-date"></div>
+      </div>
+      <div class="topbar-right">
+        <button class="btn btn-primary btn-sm" id="tb-btn" onclick="openPrimaryModal()" style="display:none">
+          <i class="fas fa-plus"></i><span id="tb-btn-lbl">Nuevo</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="content">
+
+      <!-- ── DASHBOARD ── -->
+      <div class="section active" id="section-dashboard">
+        <div class="cards-grid" id="kpi-cards"></div>
+        <div class="charts-grid">
+          <div class="chart-card">
+            <h3><i class="fas fa-road" style="color:var(--primary-light)"></i>&nbsp; KM Recorridos por Conductor</h3>
+            <canvas id="ch-km" height="200"></canvas>
+          </div>
+          <div class="chart-card">
+            <h3><i class="fas fa-circle-check" style="color:var(--success)"></i>&nbsp; Estado de Tareas</h3>
+            <canvas id="ch-tareas" height="200"></canvas>
+          </div>
+          <div class="chart-card wide">
+            <h3><i class="fas fa-box" style="color:var(--accent)"></i>&nbsp; Entregas Diarias — Últimos 7 días</h3>
+            <canvas id="ch-entregas" height="110"></canvas>
+          </div>
+        </div>
+        <!-- Alertas vencimiento -->
+        <div id="alertas-venc"></div>
+
+        <!-- Actividad reciente (Historial Operativo) -->
+        <div class="panel">
+          <div class="panel-header">
+            <span class="panel-title"><i class="fas fa-clock-rotate-left" style="color:var(--primary-light)"></i>&nbsp; Movimientos Recientes</span>
+            <button class="btn btn-secondary btn-sm" onclick="nav('historial')">
+              <i class="fas fa-arrow-right"></i> Ver historial completo
+            </button>
+          </div>
+          <div class="panel-body">
+            <div id="dash-recent"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── CONDUCTORES ── -->
+      <div class="section" id="section-conductores">
+        <div class="panel">
+          <div class="panel-header">
+            <span class="panel-title">Registro de Conductores</span>
+            <div style="display:flex; gap:10px; align-items:center;">
+              <select id="f-role-c" onchange="renderConductores()" style="width:auto">
+                <option value="">Todas las funciones</option>
+                <option>Conductor</option>
+                <option>Almacenero</option>
+                <option>Conductor + Almacenero</option>
+              </select>
+              <input type="text" id="search-c" placeholder="🔍 Buscar por nombre o DNI…" style="width:230px"
+                oninput="renderConductores()">
+            </div>
+          </div>
+          <div class="panel-body" style="padding:0">
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Conductor</th>
+                    <th>DNI</th>
+                    <th>Licencia</th>
+                    <th>Categoría</th>
+                    <th>Venc. Licencia</th>
+                    <th>Función</th>
+                    <th>Teléfono</th>
+                    <th>Estado</th>
+                    <th>Vehículo</th>
+                    <th>Acciones</th>
+                  </tr>
+                </thead>
+                <tbody id="tb-conductores"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── VEHÍCULOS ── -->
+      <div class="section" id="section-vehiculos">
+        <div class="panel">
+          <div class="panel-header">
+            <span class="panel-title">Registro de Vehículos</span>
+            <input type="text" id="search-v" placeholder="🔍 Buscar por placa o marca…" style="width:230px"
+              oninput="renderVehiculos()">
+          </div>
+          <div class="panel-body" style="padding:0">
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Placa</th>
+                    <th>Marca / Modelo</th>
+                    <th>Año</th>
+                    <th>Tipo</th>
+                    <th>Estado</th>
+                    <th>Seguro</th>
+                    <th>Prox. Revisión</th>
+                    <th>Conductor Asignado</th>
+                    <th>Acciones</th>
+                  </tr>
+                </thead>
+                <tbody id="tb-vehiculos"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── ASIGNACIONES & KM ── -->
+      <div class="section" id="section-asignaciones">
+        <div class="two-col">
+          <!-- Asignación -->
+          <div class="panel sticky-form">
+            <div class="panel-header"><span class="panel-title"><i class="fas fa-link"></i>&nbsp; Asignación
+                Conductor–Vehículo</span></div>
+            <div class="panel-body">
+              <div class="form-group" style="margin-bottom:12px">
+                <label>Conductor</label>
+                <select id="asig-cond" onchange="refreshVehDropdown()">
+                  <option value="">— Seleccionar conductor activo —</option>
+                </select>
+              </div>
+              <div class="form-group" style="margin-bottom:12px">
+                <label>Vehículo Disponible</label>
+                <select id="asig-veh">
+                  <option value="">— Seleccionar vehículo —</option>
+                </select>
+              </div>
+              <div class="form-group" style="margin-bottom:16px">
+                <label>Motivo del cambio (si aplica)</label>
+                <select id="asig-motivo">
+                  <option value="">Primera asignación / Sin cambio</option>
+                  <option value="Avería">Avería</option>
+                  <option value="Mantenimiento preventivo">Mantenimiento preventivo</option>
+                  <option value="Vehículo en taller">Vehículo en taller</option>
+                  <option value="Emergencia operativa">Emergencia operativa</option>
+                  <option value="Rotación de unidades">Rotación de unidades</option>
+                  <option value="Otro">Otro</option>
+                </select>
+              </div>
+              <button class="btn btn-primary" style="width:100%" onclick="guardarAsignacion()">
+                <i class="fas fa-save"></i> Guardar Asignación
+              </button>
+            </div>
+          </div>
+
+          <!-- KM -->
+          <div class="panel">
+            <div class="panel-header"><span class="panel-title"><i class="fas fa-tachometer-alt"></i>&nbsp; Registro de
+                KM del Día</span></div>
+            <div class="panel-body">
+              <div class="form-grid" style="grid-template-columns:1fr 1fr;margin-bottom:12px">
+                <div class="form-group">
+                  <label>Conducente</label>
+                  <select id="km-cond" onchange="sugerirKmInicial()">
+                    <option value="">— Seleccionar —</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label>Data</label>
+                  <input type="date" id="km-fecha">
+                </div>
+                <div class="form-group">
+                  <label>Ultimo KM (Rif.)</label>
+                  <input type="text" id="km-ultimo-ref" readonly
+                    style="background:var(--surface2); color:var(--text-muted); font-weight:bold" placeholder="—">
+                </div>
+                <div class="form-group">
+                  <label>KM Totale Attuale *</label>
+                  <input type="number" id="km-actual" placeholder="es. 125600" min="0" oninput="calcKMSimple()">
+                </div>
+                <div class="form-group">
+                  <label>Consegne effettuate</label>
+                  <input type="number" id="km-entregas" placeholder="0" min="0">
+                </div>
+                <div class="form-group">
+                  <label>Rientri in magazzino</label>
+                  <input type="number" id="km-retornos" placeholder="0" min="0">
+                </div>
+              </div>
+              <div class="km-box" id="km-result">
+                <div class="kval" id="km-diff-info">0</div>
+                <div class="klbl">KM Percorsi (Auto)</div>
+              </div>
+              <button class="btn btn-primary" style="width:100%;margin-top:6px" onclick="guardarKM()">
+                <i class="fas fa-save"></i> Registra KM
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Historial KM -->
+        <div class="panel">
+          <div class="panel-header">
+            <span class="panel-title">Historial de KM Registrados</span>
+            <select id="filter-km-cond" onchange="renderKMHistorial()" style="width:auto">
+              <option value="">Todos los conductores</option>
+            </select>
+          </div>
+          <div class="panel-body" style="padding:0">
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Data</th>
+                    <th>Conducente</th>
+                    <th>Veicolo</th>
+                    <th>Servizio</th>
+                    <th>KM Totale</th>
+                    <th>KM Percorsi</th>
+                    <th>Eccedenza</th>
+                    <th>Costo Extra</th>
+                    <th>Stato</th>
+                    <th>Azione</th>
+                  </tr>
+                </thead>
+                <tbody id="tb-km"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- Historial cambios vehículo -->
+        <div class="panel">
+          <div class="panel-header"><span class="panel-title">Historial de Cambios de Vehículo</span></div>
+          <div class="panel-body" style="padding:0">
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Fecha / Hora</th>
+                    <th>Conductor</th>
+                    <th>Vehículo Anterior</th>
+                    <th>Vehículo Nuevo</th>
+                    <th>Motivo</th>
+                  </tr>
+                </thead>
+                <tbody id="tb-hasig"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── TAREAS ── -->
+      <div class="section" id="section-tareas">
+        <div class="two-col" style="grid-template-columns:380px 1fr;">
+          <!-- Form nueva tarea -->
+          <div class="panel sticky-form">
+            <div class="panel-header"><span class="panel-title"><i class="fas fa-plus-circle"></i>&nbsp; Nueva
+                Tarea</span></div>
+            <div class="panel-body">
+              <div class="form-group" style="margin-bottom:10px">
+                <label>Nombre de la tarea *</label>
+                <input type="text" id="t-nombre" placeholder="Ej. Ruta norte — zona 3">
+              </div>
+              <div class="form-group" style="margin-bottom:10px">
+                <label>Descripción</label>
+                <textarea id="t-desc" placeholder="Detalle adicional…"></textarea>
+              </div>
+              <div class="form-grid" style="grid-template-columns:1fr 1fr;margin-bottom:10px">
+                <div class="form-group">
+                  <label>Fecha</label>
+                  <input type="date" id="t-fecha">
+                </div>
+                <div class="form-group">
+                  <label>Hora</label>
+                  <input type="time" id="t-hora">
+                </div>
+              </div>
+              <div class="form-group" style="margin-bottom:10px">
+                <label>Responsable</label>
+                <select id="t-resp">
+                  <option value="">— Sin asignar —</option>
+                </select>
+              </div>
+              <div class="form-grid" style="grid-template-columns:1fr 1fr;margin-bottom:10px">
+                <div class="form-group">
+                  <label>Prioridad</label>
+                  <select id="t-prio">
+                    <option value="Alta">Alta</option>
+                    <option value="Media" selected>Media</option>
+                    <option value="Baja">Baja</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label>Tiempo estimado (min)</label>
+                  <input type="number" id="t-tiempo" placeholder="60" min="5" max="480">
+                </div>
+              </div>
+              <!-- Actividades -->
+              <div class="form-group" style="margin-bottom:12px">
+                <label>Actividades de la tarea</label>
+                <div style="display:flex;gap:6px;margin-bottom:6px">
+                  <input type="text" id="act-inp" placeholder="Agregar actividad…" style="flex:1">
+                  <button class="btn btn-secondary btn-sm btn-icon" onclick="addAct()"><i
+                      class="fas fa-plus"></i></button>
+                </div>
+                <div id="act-list"></div>
+              </div>
+              <button class="btn btn-primary" style="width:100%" onclick="guardarTarea()">
+                <i class="fas fa-plus"></i> Crear Tarea
+              </button>
+            </div>
+          </div>
+
+          <!-- Lista tareas -->
+          <div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;align-items:center">
+              <select id="f-prio" onchange="renderTareas()" style="width:auto">
+                <option value="">Todas las prioridades</option>
+                <option>Alta</option>
+                <option>Media</option>
+                <option>Baja</option>
+              </select>
+              <select id="f-est" onchange="renderTareas()" style="width:auto">
+                <option value="">Todos los estados</option>
+                <option>Pendiente</option>
+                <option>En progreso</option>
+                <option>Completada</option>
+              </select>
+              <input type="date" id="f-fecha-t" onchange="renderTareas()" style="width:auto">
+              <select id="f-resp-t" onchange="renderTareas()" style="width:auto">
+                <option value="">Todos los responsables</option>
+              </select>
+              <button class="btn btn-secondary btn-sm" onclick="clearFiltrosTareas()">Limpiar</button>
+            </div>
+            <div id="lista-tareas"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── ASISTENCIA ── -->
+      <div class="section" id="section-asistencia">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
+          <div style="display:flex; gap:10px;">
+            <button class="btn btn-primary" onclick="showAsisView('list')"><i class="fas fa-list"></i> Registro
+              Diario</button>
+            <button class="btn btn-secondary" onclick="showAsisView('stats')"><i class="fas fa-chart-line"></i>
+              Estadísticas</button>
+          </div>
+          <div style="display:flex; gap:10px;">
+            <button class="btn btn-success btn-sm" onclick="exportAsisExcel()"><i class="fas fa-file-excel"></i>
+              Excel</button>
+            <button class="btn btn-danger btn-sm" onclick="exportAsisPDF()"><i class="fas fa-file-pdf"></i> PDF</button>
+          </div>
+        </div>
+
+        <!-- Alertas de Asistencia -->
+        <div id="asis-alerts"></div>
+
+        <!-- Vista Listado -->
+        <div id="asis-view-list">
+          <div class="panel">
+            <div class="panel-header">
+              <div style="display:flex; gap:12px; align-items:center; flex-wrap:wrap;">
+                <span class="panel-title">Control de Asistencia</span>
+                <input type="date" id="f-asis-fecha" onchange="renderAsistencia()" style="width:auto">
+                <select id="f-asis-cond" onchange="renderAsistencia()" style="width:auto">
+                  <option value="">Todos los conductores</option>
+                </select>
+                <select id="f-asis-est" onchange="renderAsistencia()" style="width:auto">
+                  <option value="">Todos los estados</option>
+                  <option value="P">Presente</option>
+                  <option value="A">Ausente</option>
+                  <option value="T">Tardanza</option>
+                  <option value="M">Enfermedad</option>
+                  <option value="PM">Presente Almacén</option>
+                  <option value="AM">Ausente Almacén</option>
+                  <option value="V">Vacaciones</option>
+                  <option value="L">Licencia</option>
+                </select>
+              </div>
+              <button class="btn btn-primary btn-sm" onclick="openAsisModal()"><i class="fas fa-plus"></i> Registrar
+                Hoy</button>
+            </div>
+            <div class="panel-body" style="padding:0">
+              <div class="table-wrap">
+                <table id="table-asistencia">
+                  <thead>
+                    <tr>
+                      <th>Fecha</th>
+                      <th>Conductor</th>
+                      <th>Estado</th>
+                      <th>Entrada</th>
+                      <th>Salida</th>
+                      <th>Observaciones</th>
+                      <th>Acciones</th>
+                    </tr>
+                  </thead>
+                  <tbody id="tb-asistencia"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Vista Estadísticas -->
+        <div id="asis-view-stats" style="display:none">
+          <div class="cards-grid" id="asis-kpi-cards"></div>
+          <div class="charts-grid">
+            <div class="chart-card wide">
+              <h3><i class="fas fa-calendar-check" style="color:var(--success)"></i>&nbsp; Porcentaje de Asistencia
+                Mensual</h3>
+              <canvas id="ch-asis-mensual" height="110"></canvas>
+            </div>
+            <div class="chart-card">
+              <h3><i class="fas fa-users" style="color:var(--primary-light)"></i>&nbsp; Conductores con Mayor Asistencia
+              </h3>
+              <div id="asis-top-list"></div>
+            </div>
+            <div class="chart-card">
+              <h3><i class="fas fa-triangle-exclamation" style="color:var(--danger)"></i>&nbsp; Mayores Incidencias
+                (Faltas/Tardanzas)</h3>
+              <div id="asis-incidences-list"></div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header"><span class="panel-title">Resumen Detallado por Conductor</span></div>
+            <div class="panel-body" style="padding:0">
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Conductor</th>
+                      <th>Días Trabajados</th>
+                      <th>Presentes</th>
+                      <th>Ausencias</th>
+                      <th>Tardanzas</th>
+                      <th>% Asistencia</th>
+                      <th>Estado General</th>
+                    </tr>
+                  </thead>
+                  <tbody id="tb-asis-stats"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── DASHBOARD MENSUAL ── -->
+      <div class="section" id="section-mensual">
+        <div style="display:flex;gap:10px;align-items:center;margin-bottom:18px;flex-wrap:wrap">
+          <strong style="font-size:14px">Período:</strong>
+          <select id="dm-mes" onchange="renderMensual()" style="width:auto">
+            <option value="0">Enero</option>
+            <option value="1">Febrero</option>
+            <option value="2">Marzo</option>
+            <option value="3">Abril</option>
+            <option value="4">Mayo</option>
+            <option value="5">Junio</option>
+            <option value="6">Julio</option>
+            <option value="7">Agosto</option>
+            <option value="8">Septiembre</option>
+            <option value="9">Octubre</option>
+            <option value="10">Noviembre</option>
+            <option value="11">Diciembre</option>
+          </select>
+          <input type="number" id="dm-anio" style="width:88px" min="2020" max="2035" onchange="renderMensual()">
+          <button class="btn btn-secondary btn-sm" onclick="renderMensual()"><i class="fas fa-sync-alt"></i>
+            Actualizar</button>
+        </div>
+        <div class="cards-grid" id="dm-kpis"></div>
+        <div class="charts-grid">
+          <div class="chart-card">
+            <h3>% Cumplimiento por Conductor</h3>
+            <canvas id="dm-ch-cum" height="200"></canvas>
+          </div>
+          <div class="chart-card">
+            <h3>Tiempo Real vs Estimado (min)</h3>
+            <canvas id="dm-ch-tiem" height="200"></canvas>
+          </div>
+          <div class="chart-card wide">
+            <h3>KM Recorridos por Conductor en el Mes</h3>
+            <canvas id="dm-ch-km" height="110"></canvas>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-header"><span class="panel-title">Rendimiento por Conductor</span></div>
+          <div class="panel-body" style="padding:0">
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Conductor</th>
+                    <th>Tareas Asig.</th>
+                    <th>Completadas</th>
+                    <th>% Cumplimiento</th>
+                    <th>KM del Mes</th>
+                    <th>Entregas</th>
+                    <th>Retornos</th>
+                    <th>Eficiencia</th>
+                  </tr>
+                </thead>
+                <tbody id="dm-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── HISTORIAL OPERATIVO ── -->
+      <div class="section" id="section-historial">
+        <!-- KPIs -->
+        <div class="cards-grid" id="au-cards"></div>
+
+        <!-- Filtros avanzados -->
+        <div class="panel">
+          <div class="panel-header">
+            <span class="panel-title"><i class="fas fa-filter" style="color:var(--primary-light)"></i>&nbsp; Filtros Avanzados</span>
+            <div style="display:flex; gap:8px; flex-wrap:wrap">
+              <button class="btn btn-secondary btn-sm" onclick="auditApplyPreset('today')"><i class="fas fa-calendar-day"></i> Hoy</button>
+              <button class="btn btn-secondary btn-sm" onclick="auditApplyPreset('week')"><i class="fas fa-calendar-week"></i> Semana</button>
+              <button class="btn btn-secondary btn-sm" onclick="auditApplyPreset('month')"><i class="fas fa-calendar"></i> Mes</button>
+              <button class="btn btn-secondary btn-sm" onclick="auditApplyPreset('all')"><i class="fas fa-infinity"></i> Todo</button>
+              <button class="btn btn-secondary btn-sm" onclick="auditClearFilters()"><i class="fas fa-eraser"></i> Limpiar</button>
+              <button class="btn btn-danger btn-sm" onclick="auditConfirmClear()"><i class="fas fa-trash"></i> Vaciar Historial</button>
+            </div>
+          </div>
+          <div class="panel-body">
+            <div class="form-grid">
+              <div class="form-group" style="grid-column: span 2">
+                <label>Buscar</label>
+                <input type="text" id="au-search" placeholder="🔍 Acción, usuario, vehículo, observación…" oninput="auditOnFilterChange()">
+              </div>
+              <div class="form-group">
+                <label>Módulo</label>
+                <select id="au-f-module" onchange="auditOnFilterChange()"><option value="">Todos</option></select>
+              </div>
+              <div class="form-group">
+                <label>Tipo de evento</label>
+                <select id="au-f-type" onchange="auditOnFilterChange()"><option value="">Todos</option></select>
+              </div>
+              <div class="form-group">
+                <label>Vehículo</label>
+                <select id="au-f-vehicle" onchange="auditOnFilterChange()"><option value="">Todos</option></select>
+              </div>
+              <div class="form-group">
+                <label>Conductor</label>
+                <select id="au-f-driver" onchange="auditOnFilterChange()"><option value="">Todos</option></select>
+              </div>
+              <div class="form-group">
+                <label>Usuario</label>
+                <select id="au-f-user" onchange="auditOnFilterChange()"><option value="">Todos</option></select>
+              </div>
+              <div class="form-group">
+                <label>Desde</label>
+                <input type="date" id="au-f-from" onchange="auditOnFilterChange()">
+              </div>
+              <div class="form-group">
+                <label>Hasta</label>
+                <input type="date" id="au-f-to" onchange="auditOnFilterChange()">
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Layout: Timeline + Tabla -->
+        <div class="two-col" style="grid-template-columns: 1fr 1.4fr;">
+          <!-- Timeline -->
+          <div class="panel">
+            <div class="panel-header">
+              <span class="panel-title"><i class="fas fa-stream" style="color:var(--primary-light)"></i>&nbsp; Timeline Visual</span>
+              <span style="font-size:11px; color:var(--text-muted)">Últimos 25 eventos filtrados</span>
+            </div>
+            <div class="panel-body" id="au-timeline"></div>
+          </div>
+
+          <!-- Tabla cronológica -->
+          <div class="panel">
+            <div class="panel-header">
+              <span class="panel-title"><i class="fas fa-table" style="color:var(--primary-light)"></i>&nbsp; Tabla Cronológica</span>
+              <span id="au-page-info" style="font-size:11px; color:var(--text-muted)"></span>
+            </div>
+            <div class="panel-body" style="padding:0">
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Fecha</th>
+                      <th>Hora</th>
+                      <th>Vehículo</th>
+                      <th>Acción</th>
+                      <th>Usuario</th>
+                      <th>Estado</th>
+                      <th>Ruta</th>
+                      <th>Observación</th>
+                    </tr>
+                  </thead>
+                  <tbody id="au-tbody"></tbody>
+                </table>
+              </div>
+              <div id="au-pager" style="display:flex; gap:6px; justify-content:center; padding:12px; border-top:1px solid var(--border)"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /content -->
+  </main>
+
+  <!-- ════════════════════════ MODALS ════════════════════════ -->
+
+  <!-- Modal Conductor -->
+  <div class="modal-overlay" id="modal-c">
+    <div class="modal">
+      <div class="modal-header">
+        <span class="modal-title" id="mc-title">Registrar Conductor</span>
+        <button class="modal-close" onclick="closeModal('modal-c')">✕</button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="c-id">
+        <div class="form-grid">
+          <div class="form-group"><label>Nombres *</label><input type="text" id="c-nombres" placeholder="Pedro"></div>
+          <div class="form-group"><label>Apellidos *</label><input type="text" id="c-apellidos"
+              placeholder="García López"></div>
+          <div class="form-group"><label>DNI</label><input type="text" id="c-dni" placeholder="00000000" maxlength="12">
+          </div>
+          <div class="form-group"><label>Teléfono *</label><input type="tel" id="c-tel" placeholder="+39 333 123 4567"
+              oninput="handlePhoneInput(this)">
+          </div>
+          <div class="form-group"><label>N° Licencia</label><input type="text" id="c-lic" placeholder="Q12345678"></div>
+          <div class="form-group">
+            <label>Categoría</label>
+            <select id="c-cat">
+              <option>A-I</option>
+              <option>A-II</option>
+              <option>A-IIa</option>
+              <option>A-IIb</option>
+              <option>A-IIIa</option>
+              <option>A-IIIb</option>
+              <option>A-IIIc</option>
+              <option>B-I</option>
+              <option>B-II</option>
+              <option>C</option>
+            </select>
+          </div>
+          <div class="form-group"><label>Vencimiento Licencia</label><input type="date" id="c-venc"></div>
+          <div class="form-group"><label>Fecha de Ingreso</label><input type="date" id="c-ingreso"></div>
+          <div class="form-group">
+            <label>Estado</label>
+            <select id="c-estado">
+              <option>Activo</option>
+              <option>Inactivo</option>
+              <option>De vacaciones</option>
+              <option>Con licencia médica</option>
+              <option>Suspendido</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Función / Cargo Operativo</label>
+            <select id="c-role">
+              <option>Conductor</option>
+              <option>Almacenero</option>
+              <option>Conductor + Almacenero</option>
+            </select>
+          </div>
+          <div class="form-group"><label>Email</label><input type="email" id="c-email" placeholder="pedro@empresa.com">
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" onclick="closeModal('modal-c')">Cancelar</button>
+        <button class="btn btn-primary" onclick="saveConductor()"><i class="fas fa-save"></i> Guardar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Vehículo -->
+  <div class="modal-overlay" id="modal-v">
+    <div class="modal">
+      <div class="modal-header">
+        <span class="modal-title" id="mv-title">Registrar Vehículo</span>
+        <button class="modal-close" onclick="closeModal('modal-v')">✕</button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="v-id">
+        <div class="form-grid">
+          <div class="form-group"><label>Placa *</label><input type="text" id="v-placa" placeholder="ABC-123"
+              oninput="this.value=this.value.toUpperCase()"></div>
+          <div class="form-group">
+            <label>Tipo di Servizio</label>
+            <select id="v-serv">
+              <option value="Interno">Interno</option>
+              <option value="Fornitore">Fornitore</option>
+            </select>
+          </div>
+          <div class="form-group"><label>Marca *</label><input type="text" id="v-marca" placeholder="Toyota"></div>
+          <div class="form-group"><label>Modelo</label><input type="text" id="v-modelo" placeholder="Hilux"></div>
+          <div class="form-group"><label>Año</label><input type="number" id="v-anio" placeholder="2022" min="1990"
+              max="2035"></div>
+          <div class="form-group">
+            <label>Tipo</label>
+            <select id="v-tipo">
+              <option>Camión</option>
+              <option>Furgoneta</option>
+              <option>Camioneta</option>
+              <option>Moto</option>
+              <option>Bus</option>
+              <option>Otro</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Estado</label>
+            <select id="v-estado">
+              <option>Disponible</option>
+              <option>Asignado</option>
+              <option>En mantenimiento</option>
+              <option>En taller</option>
+              <option>Averiado</option>
+              <option>De baja</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Nueva sección: Seguros -->
+        <div style="margin-top:20px; padding-top:15px; border-top:1px solid var(--border)">
+          <h4 style="margin-bottom:12px; color:var(--primary); font-size:13px"><i class="fas fa-shield-halved"></i>
+            Información de Seguro</h4>
+          <div class="form-grid">
+            <div class="form-group"><label>Compañía</label><input type="text" id="v-seg-cia"
+                placeholder="Rímac, Pacífico..."></div>
+            <div class="form-group"><label>N° Póliza</label><input type="text" id="v-seg-pol" placeholder="123456789">
+            </div>
+            <div class="form-group"><label>Inicio Seguro</label><input type="date" id="v-seg-ini"></div>
+            <div class="form-group"><label>Vencimiento Seguro</label><input type="date" id="v-seg-venc"></div>
+            <div class="form-group"><label>Tipo Cobertura</label><input type="text" id="v-seg-tipo"
+                placeholder="Todo Riesgo"></div>
+          </div>
+        </div>
+
+        <!-- Nueva sección: Revisiones -->
+        <div style="margin-top:20px; padding-top:15px; border-top:1px solid var(--border)">
+          <h4 style="margin-bottom:12px; color:var(--primary); font-size:13px"><i class="fas fa-clipboard-check"></i>
+            Control de Revisiones</h4>
+          <div class="form-grid">
+            <div class="form-group"><label>Última Revisión</label><input type="date" id="v-rev-ult"
+                onchange="autoCalcReview()"></div>
+            <div class="form-group">
+              <label>Frecuencia</label>
+              <select id="v-rev-frec" onchange="autoCalcReview()">
+                <option value="">— Seleccionar —</option>
+                <option>Mensual</option>
+                <option>Cada 3 meses</option>
+                <option>Cada 6 meses</option>
+                <option>Anual</option>
+                <option>Personalizado</option>
+              </select>
+            </div>
+            <div class="form-group"><label>Próxima Revisión</label><input type="date" id="v-rev-prox"></div>
+            <div class="form-group"><label>Tipo de Revisión</label><input type="text" id="v-rev-tipo"
+                placeholder="Técnica, Preventiva..."></div>
+          </div>
+        </div>
+
+        <!-- Nueva sección: Documentos adicionales -->
+        <div style="margin-top:20px; padding-top:15px; border-top:1px solid var(--border)">
+          <h4 style="margin-bottom:12px; color:var(--primary); font-size:13px"><i class="fas fa-file-invoice"></i>
+            Documentación del Vehículo</h4>
+          <div class="form-grid">
+            <div class="form-group"><label>Tarjeta de Propiedad</label><input type="text" id="v-tprop"
+                placeholder="N° Tarjeta"></div>
+            <div class="form-group"><label>Tarjeta de Combustible</label><input type="text" id="v-tcomb"
+                placeholder="N° Tarjeta / Chip"></div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" onclick="closeModal('modal-v')">Cancelar</button>
+        <button class="btn btn-primary" onclick="saveVehiculo()"><i class="fas fa-save"></i> Guardar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Completar Tarea -->
+  <div class="modal-overlay" id="modal-comp">
+    <div class="modal sm">
+      <div class="modal-header">
+        <span class="modal-title">Completar Tarea</span>
+        <button class="modal-close" onclick="closeModal('modal-comp')">✕</button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="comp-id">
+        <p style="font-size:13px;color:var(--text-muted);margin-bottom:14px">Registra las horas reales para calcular la
+          eficiencia.</p>
+        <div class="form-grid" style="grid-template-columns:1fr 1fr">
+          <div class="form-group"><label>Hora de Inicio</label><input type="time" id="comp-ini"></div>
+          <div class="form-group"><label>Hora de Finalización</label><input type="time" id="comp-fin"></div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" onclick="closeModal('modal-comp')">Cancelar</button>
+        <button class="btn btn-success" onclick="completarTarea()"><i class="fas fa-check"></i> Marcar
+          Completada</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Asistencia -->
+  <div class="modal-overlay" id="modal-asis">
+    <div class="modal">
+      <div class="modal-header">
+        <span class="modal-title" id="masis-title">Registrar Asistencia</span>
+        <button class="modal-close" onclick="closeModal('modal-asis')">✕</button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="asis-id">
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Conductor *</label>
+            <select id="asis-m-cond" onchange="filterAsisStates()">
+              <option value="">— Seleccionar —</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Fecha *</label>
+            <input type="date" id="asis-fecha">
+          </div>
+          <div class="form-group">
+            <label>Estado *</label>
+            <select id="asis-estado">
+              <option value="P">P - Presente</option>
+              <option value="A">A - Ausente</option>
+              <option value="T">T - Tardanza</option>
+              <option value="M">M - Enfermedad</option>
+              <option value="PM">PM - Presente Almacén</option>
+              <option value="AM">AM - Ausente Almacén</option>
+              <option value="V">V - Vacaciones</option>
+              <option value="L">L - Licencia</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Hora Entrada</label>
+            <input type="time" id="asis-hora-ini">
+          </div>
+          <div class="form-group">
+            <label>Hora Salida</label>
+            <input type="time" id="asis-hora-fin">
+          </div>
+          <div class="form-group full">
+            <label>Observaciones</label>
+            <textarea id="asis-obs" placeholder="Motivo de falta, detalles de tardanza, etc."></textarea>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" onclick="closeModal('modal-asis')">Cancelar</button>
+        <button class="btn btn-primary" onclick="saveAsistencia()"><i class="fas fa-save"></i> Guardar Registro</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast container -->
+  <div class="toast-wrap" id="toast-wrap"></div>
+
+  <!-- Scripts -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+  <script src="js/utils.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/audit/audit-ui.js"></script>
+
+</body>
+
+</html>

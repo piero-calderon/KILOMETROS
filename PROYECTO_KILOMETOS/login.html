@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Login | KilómetrosPRO</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
+    rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css">
+  <style>
+    body {
+      margin: 0;
+      padding: 0;
+      height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+      font-family: 'Inter', sans-serif;
+      overflow: hidden;
+    }
+
+    .login-container {
+      width: 100%;
+      max-width: 420px;
+      padding: 20px;
+      animation: fadeIn 0.8s ease-out;
+    }
+
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(20px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .login-card {
+      background: rgba(255, 255, 255, 0.05);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 24px;
+      padding: 40px;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+    }
+
+    .login-header {
+      text-align: center;
+      margin-bottom: 32px;
+    }
+
+    .logo-circle {
+      width: 64px;
+      height: 64px;
+      background: var(--primary);
+      border-radius: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 16px;
+      font-size: 32px;
+      box-shadow: 0 10px 15px -3px rgba(59, 130, 246, 0.3);
+    }
+
+    .login-title {
+      color: #fff;
+      font-size: 24px;
+      font-weight: 700;
+      margin: 0;
+    }
+
+    .login-sub {
+      color: #94a3b8;
+      font-size: 14px;
+      margin-top: 8px;
+    }
+
+    .form-group {
+      margin-bottom: 20px;
+    }
+
+    .form-group label {
+      display: block;
+      color: #cbd5e1;
+      font-size: 13px;
+      font-weight: 500;
+      margin-bottom: 8px;
+    }
+
+    .input-wrap {
+      position: relative;
+    }
+
+    .input-wrap i {
+      position: absolute;
+      left: 16px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: #64748b;
+      font-size: 14px;
+    }
+
+    .input-wrap input {
+      width: 100%;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 12px;
+      padding: 12px 16px 12px 44px;
+      color: #fff;
+      font-size: 14px;
+      transition: all 0.3s;
+      box-sizing: border-box;
+    }
+
+    .input-wrap input:focus {
+      outline: none;
+      border-color: var(--primary);
+      background: rgba(255, 255, 255, 0.1);
+      box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.1);
+    }
+
+    .login-options {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 24px;
+      font-size: 13px;
+    }
+
+    .remember {
+      display: flex;
+      align-items: center;
+      color: #94a3b8;
+      cursor: pointer;
+    }
+
+    .remember input {
+      margin-right: 8px;
+    }
+
+    .forgot-pass {
+      color: var(--primary);
+      text-decoration: none;
+      font-weight: 500;
+    }
+
+    .btn-login {
+      width: 100%;
+      padding: 12px;
+      background: var(--primary);
+      border: none;
+      border-radius: 12px;
+      color: #fff;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .btn-login:hover {
+      background: #2563eb;
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.2);
+    }
+
+    .login-footer {
+      text-align: center;
+      margin-top: 32px;
+      color: #64748b;
+      font-size: 12px;
+    }
+
+    /* Recovery View */
+    #recovery-view {
+      display: none;
+    }
+
+    .btn-text {
+      background: none;
+      border: none;
+      color: #94a3b8;
+      cursor: pointer;
+      font-size: 13px;
+      padding: 0;
+      margin-top: 16px;
+      width: 100%;
+    }
+
+    .btn-text:hover {
+      color: #fff;
+      text-decoration: underline;
+    }
+
+    .toast-wrap {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      z-index: 1000;
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="login-container">
+    <div class="login-card">
+
+      <!-- Login Form -->
+      <div id="login-view">
+        <div class="login-header">
+          <div class="logo-circle">🚚</div>
+          <h1 class="login-title">KilómetrosPRO</h1>
+          <p class="login-sub">Ingresa tus credenciales para continuar</p>
+        </div>
+
+        <form id="form-login" onsubmit="handleLogin(event)">
+          <div class="form-group">
+            <label>Usuario o Email</label>
+            <div class="input-wrap">
+              <i class="fas fa-user"></i>
+              <input type="text" id="user" placeholder="nombre.usuario" required autofocus>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>Contraseña</label>
+            <div class="input-wrap">
+              <i class="fas fa-lock"></i>
+              <input type="password" id="pass" placeholder="••••••••" required>
+            </div>
+          </div>
+
+          <div class="login-options">
+            <label class="remember">
+              <input type="checkbox" id="remember"> Recuérdame
+            </label>
+            <a href="#" class="forgot-pass" onclick="toggleView('recovery')">¿Olvidaste tu contraseña?</a>
+          </div>
+
+          <button type="submit" class="btn-login" id="btn-submit">
+            Iniciar Sesión <i class="fas fa-arrow-right"></i>
+          </button>
+        </form>
+      </div>
+
+      <!-- Recovery Form -->
+      <div id="recovery-view">
+        <div class="login-header">
+          <div class="logo-circle" style="background:var(--accent)">🔑</div>
+          <h1 class="login-title">Recuperar Acceso</h1>
+          <p class="login-sub">Te enviaremos las instrucciones a tu correo</p>
+        </div>
+
+        <form onsubmit="handleRecovery(event)">
+          <div class="form-group">
+            <label>Correo Electrónico</label>
+            <div class="input-wrap">
+              <i class="fas fa-envelope"></i>
+              <input type="email" id="recovery-email" placeholder="ejemplo@empresa.com" required>
+            </div>
+          </div>
+
+          <button type="submit" class="btn-login" style="background:var(--accent)">
+            Enviar Instrucciones
+          </button>
+
+          <button type="button" class="btn-text" onclick="toggleView('login')">
+            <i class="fas fa-chevron-left"></i> Volver al inicio de sesión
+          </button>
+        </form>
+      </div>
+
+    </div>
+
+    <div class="login-footer">
+      &copy; 2026 KilómetrosPRO &bull; Todos los derechos reservados
+    </div>
+  </div>
+
+  <div class="toast-wrap" id="toast-wrap"></div>
+
+  <script src="js/storage.js"></script>
+  <script src="js/audit/audit-storage.js"></script>
+  <script src="js/audit/audit-utils.js"></script>
+  <script src="js/audit/audit.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/auth.js"></script>
+  <script>
+    function toggleView(v) {
+      document.getElementById('login-view').style.display = v === 'login' ? 'block' : 'none';
+      document.getElementById('recovery-view').style.display = v === 'recovery' ? 'block' : 'none';
+    }
+
+    function handleLogin(e) {
+      e.preventDefault();
+      const uEl = document.getElementById('user');
+      const pEl = document.getElementById('pass');
+      const rEl = document.getElementById('remember');
+      const btn = document.getElementById('btn-submit');
+
+      const u = uEl.value.trim();
+      const p = pEl.value.trim();
+      const r = rEl.checked;
+
+      if (!u || !p) {
+        toast('Por favor, ingresa todos los campos', 'warning');
+        return;
+      }
+
+      // State: Validating
+      btn.disabled = true;
+      const originalText = btn.innerHTML;
+      btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Validando...';
+
+      // Simulation delay
+      setTimeout(() => {
+        try {
+          if (login(u, p, r)) {
+            toast('¡Bienvenido de nuevo!', 'success');
+            setTimeout(() => {
+              window.location.href = 'index.html';
+            }, 500);
+          } else {
+            toast('Usuario o contraseña incorrectos', 'error');
+            resetBtn();
+          }
+        } catch (err) {
+          console.error('Login Error:', err);
+          toast('Error en el sistema de acceso', 'error');
+          resetBtn();
+        }
+      }, 800);
+
+      function resetBtn() {
+        btn.disabled = false;
+        btn.innerHTML = originalText;
+      }
+    }
+
+    function handleRecovery(e) {
+      e.preventDefault();
+      const email = document.getElementById('recovery-email').value;
+      toast(`Instrucciones enviadas a ${email}`, 'success');
+      setTimeout(() => toggleView('login'), 2000);
+    }
+  </script>
+</body>
+
+</html>
