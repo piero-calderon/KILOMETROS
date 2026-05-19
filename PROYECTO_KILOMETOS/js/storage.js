@@ -60,9 +60,9 @@ function initStorage() {
 
   if (!ls(K.users)) {
     const defaultUsers = [
-      { id: 'u1', user: 'admin', pass: 'admin123', name: 'Administrador', role: 'ADMIN', photo: 'https://i.pravatar.cc/150?u=admin', job: 'Gerente de Operaciones' },
-      { id: 'u2', user: 'super', pass: 'super123', name: 'Supervisor', role: 'SUPERVISOR', photo: 'https://i.pravatar.cc/150?u=super', job: 'Jefe de Patio' },
-      { id: 'u3', user: 'user', pass: 'user123', name: 'Conductor Prueba', role: 'USUARIO', photo: 'https://i.pravatar.cc/150?u=user', job: 'Conductor A-IIIc', condId: null }
+      { id: 'u1', user: '', pass: '', name: 'Administrador', role: 'ADMIN', photo: 'https://i.pravatar.cc/150?u=admin', job: 'Gerente de Operaciones' },
+      { id: 'u2', user: '', pass: '', name: 'Supervisor', role: 'SUPERVISOR', photo: 'https://i.pravatar.cc/150?u=super', job: 'Jefe de Patio' },
+      { id: 'u3', user: '', pass: '', name: 'Conductor Prueba', role: 'USUARIO', photo: 'https://i.pravatar.cc/150?u=user', job: 'Conductor A-IIIc', condId: null }
     ];
     saveDB(K.users, defaultUsers);
   }
